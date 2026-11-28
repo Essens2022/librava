@@ -472,6 +472,7 @@ export function pubCardHTML(b) {
     <div class="rinfo">
       <div class="card-title" title="${esc(fullTitle(b))}">${esc(fullTitle(b))}</div>
       <div class="card-author">${esc(t('pub.forPublisher'))}</div>
+      ${ratingHTML(b)}
       <div class="card-meta"><span class="fmt">ZIP · DOCX · PDF · A+</span>${b.pages ? `<span>${b.pages} p.</span>` : ''}</div>
       <div>${priceHTML(b)}</div>
       <div class="pub-tags"><span class="pub-rights">© ${esc(t('pub.rightsYours'))}</span><span class="pub-one">★ ${esc(t('pub.oneBuyer'))}</span></div>
