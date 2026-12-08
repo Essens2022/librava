@@ -302,7 +302,7 @@ for (const b of books) {
 // sitemap and is marked noindex, so Google stops offering it.
 const pubOpen = pubs.filter(b => !b.sold_at);
 // en / it / ro texts are written with double quotes in i18n.js, which the reader above does not see: keep these two here
-const PUBTXT = { 'pub.soldNote': { en: 'This package is no longer available. It has been sold.', it: 'Questo pacchetto non è più disponibile. È stato venduto.', ro: 'Acest pachet nu mai este disponibil. A fost vândut.' }, 'pub.relHead': { en: 'Other ready-to-publish packages', it: 'Altri pacchetti pronti da pubblicare', ro: 'Alte pachete gata de publicat' } };
+const PUBTXT = { 'pub.nav': { en: 'Publisher' }, 'pub.soldNote': { en: 'This package is no longer available. It has been sold.', it: 'Questo pacchetto non è più disponibile. È stato venduto.', ro: 'Acest pachet nu mai este disponibil. A fost vândut.' }, 'pub.relHead': { en: 'Other ready-to-publish packages', it: 'Altri pacchetti pronti da pubblicare', ro: 'Alte pachete gata de publicat' } };
 const trp = (l, k) => { const v = tr(l, k); return v !== k ? v : (PUBTXT[k]?.[l] || PUBTXT[k]?.en || v); };
 for (const b of pubs) {
   keep.add(b.id);
@@ -311,13 +311,13 @@ for (const b of pubs) {
   const descFull = plain(b.description), desc = cut(descFull.replace(/\n/g, ' '), 160);
   const price = money(l, b.price_cents, b.currency);
   const title = `${b.title}${b.subtitle ? ': ' + b.subtitle : ''}`;
-  const ld = { '@type': 'Product', '@id': url + '#book', name: b.title, url, description: cut(descFull, 5000), image: cv ? [cv.url] : undefined, category: tr(l, 'pub.nav'),
+  const ld = { '@type': 'Product', '@id': url + '#book', name: b.title, url, description: cut(descFull, 5000), image: cv ? [cv.url] : undefined, category: trp(l, 'pub.nav'),
     brand: { '@type': 'Brand', name: 'Librava' }, sku: b.librava_id || b.id,
     offers: { '@type': 'Offer', url, price: (b.price_cents / 100).toFixed(2), priceCurrency: (b.currency || 'eur').toUpperCase(), availability: sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition', hasMerchantReturnPolicy: RETURN_POLICY, shippingDetails: shipping((b.currency || 'eur').toUpperCase()) } };
   const head = `<title>${esc(cut(title, 62) + ' | Librava')}</title>\n<meta name="description" content="${esc(desc)}">\n${sold ? '<meta name="robots" content="noindex,follow">\n' : ''}` +
     og(url, `${title} · ${price}`, desc, cv ? cv.url : `${SITE}/assets/img/og-en.jpg`, cv ? cv.w : 1200, cv ? cv.h : 630, 'product', b.language) + '\n' + ldScript([ORG, ld]);
   const others = pubOpen.filter(x => x.id !== b.id && x.language === b.language).slice(0, 12);
-  const body = `<div class="wrap page seo-pre"><nav class="crumbs"><a href="/${l}/">Librava</a> › ${esc(tr(l, 'pub.nav'))}</nav>
+  const body = `<div class="wrap page seo-pre"><nav class="crumbs"><a href="/${l}/">Librava</a> › ${esc(trp(l, 'pub.nav'))}</nav>
     <article class="seo-book">${cv ? `<img src="${esc(cv.url)}" alt="${esc(b.title)}" width="${cv.w}" height="${cv.h}">` : ''}<div><h1>${esc(b.title)}</h1>${sold ? `<p><b>${esc(trp(l, 'pub.soldNote'))}</b></p>` : `<p><b>${esc(price)}</b></p>`}
     ${descFull.split('\n').filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('')}</div></article>
     ${others.length ? `<h2>${esc(trp(l, 'pub.relHead'))}</h2><ul class="seo-books">${others.map(x => card(l, x)).join('')}</ul>` : ''}</div>`;
