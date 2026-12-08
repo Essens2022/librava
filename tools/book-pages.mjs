@@ -315,7 +315,7 @@ for (const b of pubs) {
     brand: { '@type': 'Brand', name: 'Librava' }, sku: b.librava_id || b.id,
     offers: { '@type': 'Offer', url, price: (b.price_cents / 100).toFixed(2), priceCurrency: (b.currency || 'eur').toUpperCase(), availability: sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition', hasMerchantReturnPolicy: RETURN_POLICY, shippingDetails: shipping((b.currency || 'eur').toUpperCase()) } };
   const head = `<title>${esc(cut(title, 62) + ' | Librava')}</title>\n<meta name="description" content="${esc(desc)}">\n${sold ? '<meta name="robots" content="noindex,follow">\n' : ''}` +
-    og(url, `${title} · ${price}`, desc, cv ? cv.url : `${SITE}/assets/img/og-en.jpg`, cv ? cv.w : 1200, cv ? cv.h : 630, 'product', b.language) + '\n' + ldScript([ORG, ld]);
+    og(url, sold ? title : `${title} · ${price}`, sold ? trp(l, 'pub.soldNote') : desc, cv ? cv.url : `${SITE}/assets/img/og-en.jpg`, cv ? cv.w : 1200, cv ? cv.h : 630, 'product', b.language) + '\n' + ldScript([ORG, ld]);
   const others = pubOpen.filter(x => x.id !== b.id && x.language === b.language).slice(0, 12);
   const body = `<div class="wrap page seo-pre"><nav class="crumbs"><a href="/${l}/">Librava</a> › ${esc(trp(l, 'pub.nav'))}</nav>
     <article class="seo-book">${cv ? `<img src="${esc(cv.url)}" alt="${esc(b.title)}" width="${cv.w}" height="${cv.h}">` : ''}<div><h1>${esc(b.title)}</h1>${sold ? `<p><b>${esc(trp(l, 'pub.soldNote'))}</b></p>` : `<p><b>${esc(price)}</b></p>`}
