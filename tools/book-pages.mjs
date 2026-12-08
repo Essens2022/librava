@@ -45,7 +45,7 @@ const H = { apikey: KEY, Authorization: `Bearer ${KEY}` };
 // all published books, read in pages of 1000 (the database never returns more than 1000 rows at once)
 async function readBooks() {
   if (process.env.SEO_TEST_BOOKS) return JSON.parse(readFileSync(process.env.SEO_TEST_BOOKS, 'utf8'));
-  const q = `${URL_}/rest/v1/books?select=id,title,subtitle,author,description,category,categories,language,format,pages,price_cents,list_price_cents,currency,cover_path,isbn,librava_id,published_at,updated_at,rating_avg,rating_count,series_name,contributors,color,rights,work_id,sample_path,product_type&status=eq.published&deleted_at=is.null&order=published_at.desc,id.asc`;
+  const q = `${URL_}/rest/v1/books?select=id,title,subtitle,author,description,category,categories,language,format,pages,price_cents,list_price_cents,currency,cover_path,isbn,librava_id,published_at,updated_at,rating_avg,rating_count,series_name,contributors,color,rights,work_id,sample_path,product_type,sold_at&status=eq.published&deleted_at=is.null&order=published_at.desc,id.asc`;
   const out = [];
   for (let from = 0; ; from += 1000) {
     const r = await fetch(q, { headers: { ...H, Range: `${from}-${from + 999}`, 'Range-Unit': 'items' } });
@@ -54,8 +54,11 @@ async function readBooks() {
     if (page.length < 1000) return out;
   }
 }
-// Publisher packages (one buyer only) have their own section: no static page, sitemap entry or feed row
-const books = (await readBooks()).filter(b => b.product_type !== 'publisher');
+// Publisher packages (one buyer only): they get their own share/search page (cover, title, price) below, but stay out of the
+// category lists, the feed and the related shelves of the normal books
+const allBooks = await readBooks();
+const books = allBooks.filter(b => b.product_type !== 'publisher');
+const pubs = allBooks.filter(b => b.product_type === 'publisher');
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plain = s => String(s || '').replace(/<\s*(br|\/p|\/li|\/h\d)\s*\/?>/gi, '\n').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n\s*/g, '\n').trim();
@@ -92,7 +95,7 @@ const ldScript = graph => `<script type="application/ld+json">${json({ '@context
 
 // ---------- covers: a JPEG copy on librava.store (WhatsApp on iPhone ignores WebP) ----------
 const coverOf = {};
-for (const b of books) {
+for (const b of [...books, ...pubs]) {
   mkdirSync(`book/${b.id}`, { recursive: true });
   const ver = String(Date.parse(b.updated_at || '') || 0);
   let info = null;
@@ -293,6 +296,33 @@ for (const b of books) {
     ${related.length ? `<h2>${esc(tr(l, 'book.related'))}</h2><ul class="seo-books">${related.map(x => card(l, x)).join('')}</ul>` : ''}</div>`;
   write(`book/${b.id}`, page({ lang: l, head, body, boot: { lang: l }, hash: `#/book/${b.id}` }));
   if (isMain) urls.push({ loc: url, lastmod: String(eds.map(x => x.updated_at || today).sort().pop()).slice(0, 10), pri: '0.9', img: cv?.url, imgTitle: b.title });
+}
+// ---------- Publisher packages: /book/<id>/ (cover in WhatsApp & co., indexable while available) ----------
+// A sold package keeps its address: the visitor reads "no longer available" and sees other packages below. It leaves the
+// sitemap and is marked noindex, so Google stops offering it.
+const pubOpen = pubs.filter(b => !b.sold_at);
+// en / it / ro texts are written with double quotes in i18n.js, which the reader above does not see: keep these two here
+const PUBTXT = { 'pub.soldNote': { en: 'This package is no longer available. It has been sold.', it: 'Questo pacchetto non è più disponibile. È stato venduto.', ro: 'Acest pachet nu mai este disponibil. A fost vândut.' }, 'pub.relHead': { en: 'Other ready-to-publish packages', it: 'Altri pacchetti pronti da pubblicare', ro: 'Alte pachete gata de publicat' } };
+const trp = (l, k) => { const v = tr(l, k); return v !== k ? v : (PUBTXT[k]?.[l] || PUBTXT[k]?.en || v); };
+for (const b of pubs) {
+  keep.add(b.id);
+  const sold = !!b.sold_at, l = LANGS.includes(b.language) ? b.language : 'en';
+  const url = `${SITE}/book/${b.id}/`, cv = coverOf[b.id];
+  const descFull = plain(b.description), desc = cut(descFull.replace(/\n/g, ' '), 160);
+  const price = money(l, b.price_cents, b.currency);
+  const title = `${b.title}${b.subtitle ? ': ' + b.subtitle : ''}`;
+  const ld = { '@type': 'Product', '@id': url + '#book', name: b.title, url, description: cut(descFull, 5000), image: cv ? [cv.url] : undefined, category: tr(l, 'pub.nav'),
+    brand: { '@type': 'Brand', name: 'Librava' }, sku: b.librava_id || b.id,
+    offers: { '@type': 'Offer', url, price: (b.price_cents / 100).toFixed(2), priceCurrency: (b.currency || 'eur').toUpperCase(), availability: sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition', hasMerchantReturnPolicy: RETURN_POLICY, shippingDetails: shipping((b.currency || 'eur').toUpperCase()) } };
+  const head = `<title>${esc(cut(title, 62) + ' | Librava')}</title>\n<meta name="description" content="${esc(desc)}">\n${sold ? '<meta name="robots" content="noindex,follow">\n' : ''}` +
+    og(url, `${title} · ${price}`, desc, cv ? cv.url : `${SITE}/assets/img/og-en.jpg`, cv ? cv.w : 1200, cv ? cv.h : 630, 'product', b.language) + '\n' + ldScript([ORG, ld]);
+  const others = pubOpen.filter(x => x.id !== b.id && x.language === b.language).slice(0, 12);
+  const body = `<div class="wrap page seo-pre"><nav class="crumbs"><a href="/${l}/">Librava</a> › ${esc(tr(l, 'pub.nav'))}</nav>
+    <article class="seo-book">${cv ? `<img src="${esc(cv.url)}" alt="${esc(b.title)}" width="${cv.w}" height="${cv.h}">` : ''}<div><h1>${esc(b.title)}</h1>${sold ? `<p><b>${esc(trp(l, 'pub.soldNote'))}</b></p>` : `<p><b>${esc(price)}</b></p>`}
+    ${descFull.split('\n').filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('')}</div></article>
+    ${others.length ? `<h2>${esc(trp(l, 'pub.relHead'))}</h2><ul class="seo-books">${others.map(x => card(l, x)).join('')}</ul>` : ''}</div>`;
+  write(`book/${b.id}`, page({ lang: l, head, body, boot: { lang: l }, hash: `#/book/${b.id}` }));
+  if (!sold) urls.push({ loc: url, lastmod: String(b.updated_at || today).slice(0, 10), pri: '0.9', img: cv?.url, imgTitle: b.title });
 }
 if (existsSync('book')) for (const d of readdirSync('book')) if (!keep.has(d)) rmSync(`book/${d}`, { recursive: true, force: true });
 
