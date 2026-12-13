@@ -28,7 +28,7 @@ export async function digitalAdmin(body, sub, id, base = '/admin/digital') {
 }
 
 async function listPage(body) {
-  const all = (await api.adminBooks()).filter(b => !b.deleted_at && (PUBMODE ? isPubPkg(b) : (isDigital(b) && !isPub(b))));
+  const all = (await api.adminBooks()).filter(b => !b.deleted_at && (PUBMODE ? isPubPkg(b) : (isDigital(b) && !isPubPkg(b))));
   const st = { q: '', status: 'all', lang: 'all' };
   const pub = all.filter(b => b.status === 'published').length;
   const langs = [...new Set(all.map(b => b.language))].sort();
