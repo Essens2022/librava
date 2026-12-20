@@ -464,6 +464,14 @@ export function cardHTML(b) {
     <div>${priceHTML(b)}</div>
   </a>`;
 }
+// home page: a small digital-product card (picture, title, price) so the digital band stays light and does not crowd the book shelves
+export function miniCardHTML(b) {
+  return `<a class="card dmini" href="#/book/${encodeURIComponent(b.id)}">
+    <div class="cover-wrap">${coverHTML(b)}</div>
+    <div class="card-title" title="${esc(fullTitle(b))}">${esc(b.title)}</div>
+    <div class="dmini-price">${priceHTML(b)}</div>
+  </a>`;
+}
 // Publisher package: a normal Librava list card (same cover, cart button and discount badge), plus what the package includes
 export function pubCardHTML(b) {
   const sold = pubSold(b);

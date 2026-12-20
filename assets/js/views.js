@@ -14,7 +14,7 @@ import { gaEvent } from './ga.js?v=20261220232220';
 import { guessLang } from './langdetect.js?v=20261220232220';
 import { didYouMean } from './search.js?v=20261220232220';
 import { api, editionsOf } from './api.js?v=20261220232220';
-import { isBakedCover, GIFT_SVG, icon, stars, starPath, cart, go, currentPath, confirmBox, cardHTML, rcardHTML, coverHTML, priceHTML, toast, addedPop, modal, errText, CATS, updateCartCount, langBtn, themePills, aplusHTML, promoHTML, offerSlides, carouselHTML, mountPromos, applyCatOrder, loadCatOrder } from './ui.js?v=20261220232220';
+import { isBakedCover, GIFT_SVG, icon, stars, starPath, cart, go, currentPath, confirmBox, cardHTML, miniCardHTML, rcardHTML, coverHTML, priceHTML, toast, addedPop, modal, errText, CATS, updateCartCount, langBtn, themePills, aplusHTML, promoHTML, offerSlides, carouselHTML, mountPromos, applyCatOrder, loadCatOrder } from './ui.js?v=20261220232220';
 
 const spinner = '<div class="spinner" role="progressbar" aria-label="…"></div>';
 
@@ -48,14 +48,9 @@ function recsFor(pool, seen, lib) {
   scored.sort((a, c) => c[1] - a[1]);
   return scored.slice(0, 60).map(x => x[0]);
 }
-// a shelf shows books and digital products in turn, from different kinds, never one kind only
+// the home book shelves show only books; digital products have their own compact band on the home page
 function mixShelf(list, n = 20) {
-  const eb = list.filter(b => !isDigital(b)), byType = {};
-  list.filter(isDigital).forEach(b => (byType[ptypeOf(b)] = byType[ptypeOf(b)] || []).push(b));
-  const dg = []; const gs = Object.values(byType);
-  for (let i = 0; gs.some(g => g[i]); i++) gs.forEach(g => g[i] && dg.push(g[i]));
-  const out = []; for (let i = 0; out.length < n && (eb[i] || dg[i]); i++) { if (eb[i]) out.push(eb[i]); if (dg[i] && out.length < n) out.push(dg[i]); }
-  return out.slice(0, n);
+  return list.filter(b => !isDigital(b)).slice(0, n);
 }
 export async function viewHome(el) {
   // the store shows only books in the visitor's language
@@ -107,7 +102,7 @@ export async function viewHome(el) {
         <a class="dshop-all" href="#/digital${digiAll ? '?lang=all' : ''}">${esc(t('home.seeAll'))} →</a></div>
       <p class="dshop-tag">${esc(t('digital.tag'))}</p>
       <div class="dshop-chips">${digiTypes.map(p => `<a class="dchip" href="#/search?type=${p}${digiAll ? '&lang=all' : ''}">${icon('pt_' + p, 'ico')}<b>${esc(t('ptype.' + p))}</b></a>`).join('')}<span class="dshop-ico-d" aria-hidden="true">${icon('dproduct', 'ico')}</span></div>
-      <div class="shelf-track dshop-track">${digiNew.map(cardHTML).join('')}</div>
+      <div class="shelf-track dshop-track">${digiNew.map(miniCardHTML).join('')}</div>
     </section>`;
   const catTiles = applyCatOrder(CATS).map(c => {
     const bs = all.filter(b => !isDigital(b) && (b.category === c || (b.categories || []).includes(c))).slice(0, 4);
