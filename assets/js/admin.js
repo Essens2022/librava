@@ -221,7 +221,8 @@ async function exportCSV() {
 // One price for all books, for all EPUB or all PDF, or for one category; each book can still be changed on "My books".
 // Each format of a book is its own row with its own price and crossed-out price, so the changes are per format.
 async function pricesAdmin(body) {
-  const books = (await api.adminBooks()).filter(b => !b.deleted_at);
+  // Publisher packages keep their own prices (set only in the Publisher section), so they are never part of these bulk changes
+  const books = (await api.adminBooks()).filter(b => !b.deleted_at && b.product_type !== 'publisher');
   const eur = c => (c / 100).toFixed(2).replace('.', ',');
   const cents = v => { v = String(v || '').trim().replace(/\s|€/g, '').replace(',', '.'); if (!v) return null; const n = Math.round(parseFloat(v) * 100); return Number.isFinite(n) && n >= 0 ? n : NaN; };
   const cats = CATS.filter(c => books.some(b => b.category === c || (b.categories || []).includes(c)));
