@@ -1,12 +1,12 @@
 // Publisher: complete book packages (manuscript, covers, A+ images, listing texts, license) sold to ONE buyer only.
 // Same Librava header, cards, cart and offers; only the product is different. Packages are books with product_type = 'publisher'.
-import { api } from './api.js?v=20261221094938';
-import { t, getLang, langName } from './i18n.js?v=20261221094938';
-import { esc } from './util.js?v=20261221094938';
-import { icon, pubCardHTML } from './ui.js?v=20261221094938';
-import { isPub } from './ptypes.js?v=20261221094938';
-import { CONFIG } from './config.js?v=20261221094938';
-import { pubPollHTML, mountPubPoll } from './pubpoll.js?v=20261221094938';
+import { api } from './api.js?v=20261221095301';
+import { t, getLang, langName } from './i18n.js?v=20261221095301';
+import { esc } from './util.js?v=20261221095301';
+import { icon, pubCardHTML } from './ui.js?v=20261221095301';
+import { isPub } from './ptypes.js?v=20261221095301';
+import { CONFIG } from './config.js?v=20261221095301';
+import { pubPollHTML, mountPubPoll } from './pubpoll.js?v=20261221095301';
 
 // the electric-blue strip (home + Publisher page): same compact size as the other strips, readable on any phone
 export function pubBannerHTML(covers = []) {

@@ -15,7 +15,7 @@ export const CONFIG = {
 
   // --- Fișierele (coperți, mostre, cărți) pe Cloudflare R2, prin cloudflare/files-worker.js ---
   // Gol = fișierele rămân în Supabase Storage, ca înainte (și calea de întoarcere dacă ceva nu merge).
-  filesUrl: '',
+  filesUrl: 'https://librava-files.ionbondari16.workers.dev',
 
   // --- Magazin ---
   currency: 'EUR',
