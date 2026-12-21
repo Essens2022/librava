@@ -1,6 +1,6 @@
 // Librava files on Cloudflare R2 (covers, samples, book files).
 // Bound in the Cloudflare dashboard: R2 bucket binding  BUCKET  ->  bucket "librava".
-// Variables (not secret): SUPABASE_URL, SUPABASE_ANON_KEY (the public key the site already shows), SITE_ORIGIN.
+// The Supabase address and PUBLIC key below are the same ones the site already shows in assets/js/config.js (not secrets).
 // No secret keys here: who may read a book or change files is decided by Supabase itself, from the visitor's own sign-in.
 //
 //   GET    /covers/<path>  /samples/<path>        public, anyone (like the old public Supabase buckets)
@@ -10,6 +10,8 @@
 //   GET    /_list/<bucket>/<folder>  (Bearer)                    admin only: names in a folder (cleanup of old files)
 //   POST   /_copy/<bucket>/<path>    (Bearer)                    admin only: copies one file from Supabase Storage (the move)
 //   GET    /_head/<bucket>/<path>    (Bearer)                    admin only: size and checksum (to verify the move)
+const SUPABASE_URL = 'https://pgyprsklpewfsqtkljha.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBneXByc2tscGV3ZnNxdGtsamhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0MjMyMTUsImV4cCI6MjEwNzk5OTIxNX0.n7FHB6BDYJFx_mq-av7wReXykZmSzQw4zrX6q5Dk7uM';
 const BUCKETS = ['covers', 'samples', 'books', 'originals'];
 const PUBLIC = ['covers', 'samples'];
 
@@ -80,8 +82,8 @@ export default {
       }
       if (action === 'copy' && req.method === 'POST') {
         // the move: read the file from Supabase Storage with the admin's own sign-in, store it here unchanged
-        const src = `${env.SUPABASE_URL}/storage/v1/object/${PUBLIC.includes(bucket) ? 'public/' : 'authenticated/'}${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`;
-        const r = await fetch(src, { headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` } });
+        const src = `${SUPABASE_URL}/storage/v1/object/${PUBLIC.includes(bucket) ? 'public/' : 'authenticated/'}${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`;
+        const r = await fetch(src, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` } });
         if (!r.ok) return json({ error: 'source ' + r.status }, 502);
         const buf = await r.arrayBuffer();
         const md5 = [...new Uint8Array(await crypto.subtle.digest('MD5', buf))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -97,9 +99,9 @@ export default {
 
 // asks Supabase, as the signed-in visitor, a yes/no question (the database rules decide)
 async function rpc(env, token, fn, args) {
-  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
-    headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(args),
   });
   if (!r.ok) return false;
