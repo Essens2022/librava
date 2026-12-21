@@ -4688,3 +4688,6 @@ body:has(#goal-bar) #app { padding-top: var(--gb-h, 68px); }
 .card.dmini:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(8,6,28,.3); }
 @media (max-width: 600px) { .card.dmini { width: 142px; } .card.dmini .card-title { font-size: 13px; } }
 .card.dmini .ptag { display: none; }   /* the type chips above already name each kind; on a small card the label would be cut */
+/* while a window is open over the page (payment, confirmations…) the offer bar hides: with the page frozen behind the window
+   the bar lost its place under the header and floated in the middle of the page */
+body:has(.modal-wrap) #goal-bar { visibility: hidden; }
