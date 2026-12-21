@@ -1,17 +1,17 @@
-import { CONFIG } from './config.js?v=20261221003008';
-import { t, getLang, setLang } from './i18n.js?v=20261221003008';
-import { esc, $, $$ } from './util.js?v=20261221003008';
-import { api, chooseBackend } from './api.js?v=20261221003008';
-import { renderChrome, bindGlobal, icon, openDrawer, applyTheme, pathMode, setPathMode, currentPath, go, fillSlots, showConsent, catSlug, setupDropZones, navStack, saveNav } from './ui.js?v=20261221003008';
-import { viewHome, viewSearch, viewBook, viewCart, viewAccount, viewLibrary, viewWelcome, viewHelp, viewContact, viewDigital, viewLegal, spinner } from './views.js?v=20261221003008';
-import { viewPublisher } from './publisher.js?v=20261221003008';
-import { cartBack } from './cartback.js?v=20261221003008';
-import { goalBar } from './goalbar.js?v=20261221003008';
-import { welcomeGift } from './welcome.js?v=20261221003008';
-import { trackPage } from './track.js?v=20261221003008';
-import { offline } from './offline.js?v=20261221003008';
-import { viewReader } from './reader.js?v=20261221003008';
-import { initPerf } from './perf.js?v=20261221003008';
+import { CONFIG } from './config.js?v=20261221094938';
+import { t, getLang, setLang } from './i18n.js?v=20261221094938';
+import { esc, $, $$ } from './util.js?v=20261221094938';
+import { api, chooseBackend } from './api.js?v=20261221094938';
+import { renderChrome, bindGlobal, icon, openDrawer, applyTheme, pathMode, setPathMode, currentPath, go, fillSlots, showConsent, catSlug, setupDropZones, navStack, saveNav } from './ui.js?v=20261221094938';
+import { viewHome, viewSearch, viewBook, viewCart, viewAccount, viewLibrary, viewWelcome, viewHelp, viewContact, viewDigital, viewLegal, spinner } from './views.js?v=20261221094938';
+import { viewPublisher } from './publisher.js?v=20261221094938';
+import { cartBack } from './cartback.js?v=20261221094938';
+import { goalBar } from './goalbar.js?v=20261221094938';
+import { welcomeGift } from './welcome.js?v=20261221094938';
+import { trackPage } from './track.js?v=20261221094938';
+import { offline } from './offline.js?v=20261221094938';
+import { viewReader } from './reader.js?v=20261221094938';
+import { initPerf } from './perf.js?v=20261221094938';
 
 // the store draws its pages itself: the browser must not jump to an old scroll position after a refresh
 try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch { }
@@ -114,7 +114,7 @@ async function route() {
       case 'library': res = await viewLibrary(el, q); break;
       case 'welcome': res = await viewWelcome(el, q); break;
       case 'read': res = await viewReader(el, parts[1], q); break;
-      case 'admin': { const { viewAdmin } = await import('./admin.js?v=20261221003008'); res = await viewAdmin(el, parts.slice(1)); break; }   // the admin panel is only downloaded when the administrator opens it
+      case 'admin': { const { viewAdmin } = await import('./admin.js?v=20261221094938'); res = await viewAdmin(el, parts.slice(1)); break; }   // the admin panel is only downloaded when the administrator opens it
       case 'help': res = viewHelp(el); break;
       case 'contact': res = viewContact(el); break;
       case 'digital': res = await viewDigital(el); break;
