@@ -571,9 +571,33 @@ class SupabaseAPI {
   }
 
   // ---- catalog (small catalogs are loaded once and filtered in the browser) ----
+  // ---- files: on Cloudflare R2 when CONFIG.filesUrl is set (cloudflare/files-worker.js), otherwise Supabase Storage ----
+  _fileUrl(bucket, path) { return `${CONFIG.filesUrl}/${bucket}/${String(path).split('/').map(encodeURIComponent).join('/')}`; }
+  _pub(bucket, path) { return CONFIG.filesUrl ? this._fileUrl(bucket, path) : this.sb.storage.from(bucket).getPublicUrl(path).data.publicUrl; }
+  async _token() { return (await this.sb.auth.getSession()).data.session?.access_token || ''; }
+  // a private book file the signed-in buyer (or the admin) may open; the worker checks the purchase with Supabase
+  async _privUrl(path, secs) {
+    if (!CONFIG.filesUrl) { const { data, error } = await this.sb.storage.from('books').createSignedUrl(path, secs); this._err(error); return data.signedUrl; }
+    return this._fileUrl('books', path) + '?t=' + encodeURIComponent(await this._token());
+  }
+  async _filesCall(method, part, body, type) {
+    const r = await fetch(`${CONFIG.filesUrl}/${part}`, { method, body, headers: { Authorization: 'Bearer ' + await this._token(), ...(type ? { 'Content-Type': type } : {}) } });
+    if (!r.ok) throw new Error('files ' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 120));
+    return r.headers.get('Content-Type')?.includes('json') ? r.json() : null;
+  }
+  async _remove(bucket, paths) {
+    if (!paths?.length) return;
+    if (!CONFIG.filesUrl) { await this.sb.storage.from(bucket).remove(paths); return; }
+    await Promise.all(paths.map(p => this._filesCall('DELETE', `${bucket}/${p.split('/').map(encodeURIComponent).join('/')}`)));
+  }
+  // file names directly inside a folder (no sub-folders)
+  async _list(bucket, folder) {
+    if (!CONFIG.filesUrl) { const { data } = await this.sb.storage.from(bucket).list(folder, { limit: 1000 }); return (data || []).filter(o => o.id).map(o => o.name); }
+    return ((await this._filesCall('GET', `_list/${bucket}/${folder.split('/').map(encodeURIComponent).join('/')}`)) || []).map(o => o.name).filter(n => !n.endsWith('/'));
+  }
   _coverUrl(b) {
     if (!b.cover_path) return '';
-    return this.sb.storage.from('covers').getPublicUrl(b.cover_path).data.publicUrl + (b.updated_at ? '?v=' + encodeURIComponent(b.updated_at) : '');
+    return this._pub('covers', b.cover_path) + (b.updated_at ? '?v=' + encodeURIComponent(b.updated_at) : '');
   }
   // The store list is light (what cards, filters and search need — about 1 KB a book): read in pages of 1000 at once,
   // in parallel, so 5000+ books still arrive in about a second. The full book (description, A+, files) is read only
@@ -711,13 +735,12 @@ class SupabaseAPI {
     // "Read a sample" always opens the small sample file (what every customer sees), also for the admin:
     // the whole book can be tens of MB and a phone on mobile data would wait a long time for it
     if (preview && book.sample_path) {
-      return { url: this.sb.storage.from('samples').getPublicUrl(book.sample_path).data.publicUrl + (book.updated_at ? '?v=' + encodeURIComponent(book.updated_at) : ''), kind: book.sample_path.endsWith('.epub') ? 'epub' : 'pdf', limited: true, sample: true };
+      return { url: this._pub('samples', book.sample_path) + (book.updated_at ? '?v=' + encodeURIComponent(book.updated_at) : ''), kind: book.sample_path.endsWith('.epub') ? 'epub' : 'pdf', limited: true, sample: true };
     }
     const owned = await this.owns(book.id);
     if (owned || this._user?.isAdmin) {
-      const { data, error } = await this.sb.storage.from('books').createSignedUrl(book.file_path, book.product_type && book.product_type !== 'ebook' ? 600 : 60 * 60 * 3);   // a downloaded product file: a short-lived link
-      this._err(error);
-      return { url: data.signedUrl, kind: book.format, limited: false };
+      const url = await this._privUrl(book.file_path, book.product_type && book.product_type !== 'ebook' ? 600 : 60 * 60 * 3);   // a downloaded product file: a short-lived link
+      return { url, kind: book.format, limited: false };
     }
     throw new Error('not-owned');
   }
@@ -760,8 +783,7 @@ class SupabaseAPI {
   // ---- admin: free preview length for every book of a format ----
   // The sample is rebuilt from the full file (which is only read, never changed) and replaces only the small sample file.
   async fullFileFor(book) {
-    const { data, error } = await this.sb.storage.from('books').createSignedUrl(book.file_path, 600); this._err(error);
-    const r = await fetch(data.signedUrl); if (!r.ok) throw new Error('file ' + r.status);
+    const r = await fetch(await this._privUrl(book.file_path, 600)); if (!r.ok) throw new Error('file ' + r.status);
     const ext = book.format === 'epub' ? 'epub' : 'pdf';
     return new File([await r.blob()], 'book.' + ext, { type: ext === 'epub' ? 'application/epub+zip' : 'application/pdf' });
   }
@@ -772,6 +794,7 @@ class SupabaseAPI {
     this._catalog = null;
   }
   async _upload(bucket, path, file) {
+    if (CONFIG.filesUrl) { await this._filesCall('PUT', `${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`, file, file.type || 'application/octet-stream'); return; }
     const { error } = await this.sb.storage.from(bucket).upload(path, file, { upsert: true, contentType: file.type || undefined, cacheControl: '3600' });
     this._err(error);
   }
@@ -795,7 +818,7 @@ class SupabaseAPI {
   async deleteOffer(id) { this._memoClear(); const { error } = await this.sb.from('offers').delete().eq('id', id); this._err(error); }
   async boughtTogether(id) { try { const { data } = await this.sb.rpc('bought_together', { b: id, n: 6 }); return (data || []).map(r => r.book_id); } catch { return []; } }
   // ---- promotions (home page banners chosen by the shop owner, per language) ----
-  _promoUrl(path, v) { return path ? this.sb.storage.from('covers').getPublicUrl(path).data.publicUrl : null; }
+  _promoUrl(path, v) { return path ? this._pub('covers', path) : null; }
   _promoRow(p) { return { ...p, image_url: this._promoUrl(p.image_path), image_mobile_url: this._promoUrl(p.image_mobile_path) }; }
   async promos(lang) {
     try {
@@ -818,14 +841,14 @@ class SupabaseAPI {
     const { error } = await this.sb.from('promos').upsert(row); this._err(error);
     // old pictures of this banner are removed so they do not take space
     const gone = [old?.image_path, old?.image_mobile_path].filter(x => x && x !== row.image_path && x !== row.image_mobile_path);
-    if (gone.length) await this.sb.storage.from('covers').remove(gone).catch(() => { });
+    if (gone.length) await this._remove('covers', gone).catch(() => { });
     return id;
   }
   async deletePromo(p) {
     this._memoClear();
     const { error } = await this.sb.from('promos').delete().eq('id', p.id); this._err(error);
     const files = [p.image_path, p.image_mobile_path].filter(Boolean);
-    if (files.length) await this.sb.storage.from('covers').remove(files).catch(() => { });
+    if (files.length) await this._remove('covers', files).catch(() => { });
   }
   async setPromoSort(id, sort) { this._memoClear(); const { error } = await this.sb.from('promos').update({ sort, updated_at: new Date().toISOString() }).eq('id', id); this._err(error); }
   async promoHit(id, kind) { try { await this.sb.rpc('promo_hit', { p: id, k: kind }); } catch { } }
@@ -854,7 +877,7 @@ class SupabaseAPI {
     await this._upload('covers', p, file);
     const { error } = await this.sb.from('books').update({ cover_path: p, updated_at: new Date().toISOString() }).eq('id', book.id);
     this._err(error);
-    if (book.cover_path && book.cover_path !== p) await this.sb.storage.from('covers').remove([book.cover_path]).catch(() => { });
+    if (book.cover_path && book.cover_path !== p) await this._remove('covers', [book.cover_path]).catch(() => { });
     this._catalog = null; this.refreshShare(); this._cleanFiles(book.id);
   }
   async updateAplus(bookId, aplus) {
@@ -865,7 +888,7 @@ class SupabaseAPI {
     const ext = fileExt(file.name) || 'jpg';
     const p = `${bookId || 'new'}/aplus/${crypto.randomUUID()}.${ext}`;
     await this._upload('covers', p, file);
-    const url = this.sb.storage.from('covers').getPublicUrl(p).data.publicUrl;
+    const url = this._pub('covers', p);
     return { ref: url, url };
   }
   async saveBook(data, files = {}) {
@@ -934,9 +957,9 @@ class SupabaseAPI {
       const used = new Set(rows.flatMap(r => [r.cover_path, r.file_path, r.sample_path]).filter(Boolean));
       const aplus = JSON.stringify(rows.map(r => r.aplus || []));
       const sweep = async (bucket, folder) => {
-        const { data } = await this.sb.storage.from(bucket).list(folder, { limit: 1000 });
-        const old = (data || []).filter(o => o.id && !used.has(`${folder}/${o.name}`) && !aplus.includes(`${folder}/${o.name}`)).map(o => `${folder}/${o.name}`);
-        if (old.length) await this.sb.storage.from(bucket).remove(old);
+        const names = await this._list(bucket, folder);
+        const old = names.filter(n => !used.has(`${folder}/${n}`) && !aplus.includes(`${folder}/${n}`)).map(n => `${folder}/${n}`);
+        if (old.length) await this._remove(bucket, old);
       };
       await Promise.all([sweep('covers', id), sweep('covers', id + '/aplus'), sweep('books', id), sweep('samples', id)]);
     } catch (e) { console.warn('cleanup', e); }

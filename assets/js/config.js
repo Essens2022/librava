@@ -13,6 +13,10 @@ export const CONFIG = {
   supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBneXByc2tscGV3ZnNxdGtsamhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0MjMyMTUsImV4cCI6MjEwNzk5OTIxNX0.n7FHB6BDYJFx_mq-av7wReXykZmSzQw4zrX6q5Dk7uM',    // DOAR cheia publică "anon" / "publishable". Nu pune aici niciodată
                           // cheia service_role sau chei Stripe sk_... (acelea stau doar în Supabase secrets).
 
+  // --- Fișierele (coperți, mostre, cărți) pe Cloudflare R2, prin cloudflare/files-worker.js ---
+  // Gol = fișierele rămân în Supabase Storage, ca înainte (și calea de întoarcere dacă ceva nu merge).
+  filesUrl: '',
+
   // --- Magazin ---
   currency: 'EUR',
   previewPages: 6,              // câte pagini PDF vede gratuit un vizitator (în modul demo)

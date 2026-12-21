@@ -17,6 +17,9 @@ const POP_GUIDES = [["how-to-grill-for-beginners", "How to Grill for Beginners"]
 const SITE = 'https://librava.store';
 const cfg = readFileSync('assets/js/config.js', 'utf8');
 const URL_ = /supabaseUrl:\s*'([^']+)'/.exec(cfg)?.[1];
+// covers and samples: on Cloudflare R2 when filesUrl is set in config.js, otherwise the public Supabase Storage address
+const FILES = /filesUrl:\s*'([^']*)'/.exec(cfg)?.[1] || '';
+const pubFile = (bucket, path) => (FILES ? `${FILES}/${bucket}/` : `${URL_}/storage/v1/object/public/${bucket}/`) + path.split('/').map(encodeURIComponent).join('/');
 const KEY = /supabaseAnonKey:\s*'([^']+)'/.exec(cfg)?.[1];
 if (!URL_ || !KEY) { console.log('No Supabase configured, nothing to do.'); process.exit(0); }
 
@@ -103,7 +106,7 @@ for (const b of [...books, ...pubs]) {
     const jpg = `book/${b.id}/cover.jpg`, stamp = `book/${b.id}/.v`;
     try {
       if (!existsSync(jpg) || !existsSync(stamp) || readFileSync(stamp, 'utf8') !== ver) {
-        const r = await fetch(`${URL_}/storage/v1/object/public/covers/${b.cover_path.split('/').map(encodeURIComponent).join('/')}`);
+        const r = await fetch(pubFile('covers', b.cover_path));
         if (!r.ok) throw new Error('cover ' + r.status);
         await sharp(Buffer.from(await r.arrayBuffer())).flatten({ background: '#ffffff' }).resize({ width: 600, height: 960, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 82, mozjpeg: true }).toFile(jpg);
         writeFileSync(stamp, ver);
@@ -136,7 +139,7 @@ async function sampleImages(main) {
   let cand = [];
   for (const ed of [...eds].sort((a, b) => (a.format === 'epub' ? -1 : 1) - (b.format === 'epub' ? -1 : 1))) {
     try {
-      const r = await fetch(`${URL_}/storage/v1/object/public/samples/${ed.sample_path.split('/').map(encodeURIComponent).join('/')}`);
+      const r = await fetch(pubFile('samples', ed.sample_path));
       if (!r.ok) continue;
       const f = join(work, 'sample.' + (ed.format === 'epub' ? 'epub' : 'pdf')), dir = join(work, 'x' + ed.format); mkdirSync(dir, { recursive: true });
       writeFileSync(f, Buffer.from(await r.arrayBuffer()));
@@ -151,7 +154,7 @@ async function sampleImages(main) {
   // the PDF sample's own pages (recipes, exercises, layouts) as pictures: the real "free part" of the book
   const pdfEd = eds.find(x => x.format === 'pdf'); let pages = [];
   if (pdfEd) try {
-    const r = await fetch(`${URL_}/storage/v1/object/public/samples/${pdfEd.sample_path.split('/').map(encodeURIComponent).join('/')}`);
+    const r = await fetch(pubFile('samples', pdfEd.sample_path));
     if (r.ok) {
       const f = join(work, 'pages.pdf'), dir = join(work, 'pg'); mkdirSync(dir, { recursive: true }); writeFileSync(f, Buffer.from(await r.arrayBuffer()));
       execFileSync('pdftoppm', ['-jpeg', '-r', '100', '-f', '3', '-l', '14', f, join(dir, 'p')], { stdio: 'ignore' });
