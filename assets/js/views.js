@@ -1,20 +1,20 @@
-import { CONFIG } from './config.js?v=20261221100827';
-import { askWhy } from './why.js?v=20261221100827';
-import { t, money, fmtDate, getLang, langName, LANGS } from './i18n.js?v=20261221100827';
-import { esc, $, $$, safeHTML, hasTags, store, norm } from './util.js?v=20261221100827';
-import { offline, downloadBook, fetchBookFile } from './offline.js?v=20261221100827';
-import { legalText, LEGAL_PAGES, LEGAL_VERSION } from './legal.js?v=20261221100827';
-import { PTYPES, ptypeOf, isDigital, isPub, pubSold, kindLabel, hasDigital } from './ptypes.js?v=20261221100827';
-import { mountPubBanner } from './publisher.js?v=20261221100827';
-import { PAY_LOGOS, payLogo } from './payicons.js?v=20261221100827';
-import { couponLive } from './welcome.js?v=20261221100827';
-import { applyOffers, describeOffer, offersForBook, appliedLabel, ladderSteps, ladderState, offerRunning } from './offers.js?v=20261221100827';
-import { track } from './track.js?v=20261221100827';
-import { gaEvent } from './ga.js?v=20261221100827';
-import { guessLang } from './langdetect.js?v=20261221100827';
-import { didYouMean } from './search.js?v=20261221100827';
-import { api, editionsOf } from './api.js?v=20261221100827';
-import { isBakedCover, GIFT_SVG, icon, stars, starPath, cart, go, currentPath, confirmBox, cardHTML, miniCardHTML, rcardHTML, coverHTML, priceHTML, toast, addedPop, modal, errText, CATS, updateCartCount, langBtn, themePills, aplusHTML, promoHTML, offerSlides, carouselHTML, mountPromos, applyCatOrder, loadCatOrder } from './ui.js?v=20261221100827';
+import { CONFIG } from './config.js?v=20261223124547';
+import { askWhy } from './why.js?v=20261223124547';
+import { t, money, fmtDate, getLang, langName, LANGS } from './i18n.js?v=20261223124547';
+import { esc, $, $$, safeHTML, hasTags, store, norm } from './util.js?v=20261223124547';
+import { offline, downloadBook, fetchBookFile } from './offline.js?v=20261223124547';
+import { legalText, LEGAL_PAGES, LEGAL_VERSION } from './legal.js?v=20261223124547';
+import { PTYPES, ptypeOf, isDigital, isPub, pubSold, kindLabel, hasDigital } from './ptypes.js?v=20261223124547';
+import { mountPubBanner } from './publisher.js?v=20261223124547';
+import { PAY_LOGOS, payLogo } from './payicons.js?v=20261223124547';
+import { couponLive } from './welcome.js?v=20261223124547';
+import { applyOffers, describeOffer, offersForBook, appliedLabel, ladderSteps, ladderState, offerRunning } from './offers.js?v=20261223124547';
+import { track } from './track.js?v=20261223124547';
+import { gaEvent } from './ga.js?v=20261223124547';
+import { guessLang } from './langdetect.js?v=20261223124547';
+import { didYouMean } from './search.js?v=20261223124547';
+import { api, editionsOf } from './api.js?v=20261223124547';
+import { isBakedCover, GIFT_SVG, icon, stars, starPath, cart, go, currentPath, confirmBox, cardHTML, miniCardHTML, rcardHTML, coverHTML, priceHTML, toast, addedPop, modal, errText, CATS, updateCartCount, langBtn, themePills, aplusHTML, promoHTML, offerSlides, carouselHTML, mountPromos, applyCatOrder, loadCatOrder } from './ui.js?v=20261223124547';
 
 const spinner = '<div class="spinner" role="progressbar" aria-label="…"></div>';
 
