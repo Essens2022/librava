@@ -631,6 +631,19 @@ class SupabaseAPI {
             return this._catalog;
           }
         } catch { }
+        // no copy on this device yet: the list this site keeps (renewed every hour) shows the shelves at once,
+        // the database copy follows behind the scenes. Too old or too slow → read the database as before.
+        try {
+          const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 2500);
+          const r = await fetch('/feed/catalog.json', { signal: ctl.signal }); clearTimeout(t);
+          const c = r.ok ? await r.json() : null;
+          if (c && Array.isArray(c.list) && c.list.length && Date.now() - c.at < 3 * 864e5 && !this.__cat) {
+            this._catalog = c.list.map(b => ({ ...b, cover_url: this._coverUrl(b) }));
+            this._fromCache = true;
+            setTimeout(() => this.freshCatalog(0).catch(() => { }), 4000);   // after the banners and offers have arrived
+            return this._catalog;
+          }
+        } catch { }
         return this._fetchCatalog();
       })();
       first.catch(() => { if (this._catP === first) this._catP = null; });

@@ -46,9 +46,9 @@ const catSlug = (l, c) => { const s = slug(tr(l, 'cat.' + c)); return s.length >
 // ---------- data ----------
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}` };
 // all published books, read in pages of 1000 (the database never returns more than 1000 rows at once)
-async function readBooks() {
+async function readBooks(cols = 'id,title,subtitle,author,description,category,categories,language,format,pages,price_cents,list_price_cents,currency,cover_path,isbn,librava_id,published_at,updated_at,rating_avg,rating_count,series_name,contributors,color,rights,work_id,sample_path,product_type,sold_at') {
   if (process.env.SEO_TEST_BOOKS) return JSON.parse(readFileSync(process.env.SEO_TEST_BOOKS, 'utf8'));
-  const q = `${URL_}/rest/v1/books?select=id,title,subtitle,author,description,category,categories,language,format,pages,price_cents,list_price_cents,currency,cover_path,isbn,librava_id,published_at,updated_at,rating_avg,rating_count,series_name,contributors,color,rights,work_id,sample_path,product_type,sold_at&status=eq.published&deleted_at=is.null&order=published_at.desc,id.asc`;
+  const q = `${URL_}/rest/v1/books?select=${cols}&status=eq.published&deleted_at=is.null&order=published_at.desc.nullslast,id.asc`;
   const out = [];
   for (let from = 0; ; from += 1000) {
     const r = await fetch(q, { headers: { ...H, Range: `${from}-${from + 999}`, 'Range-Unit': 'items' } });
@@ -60,6 +60,14 @@ async function readBooks() {
 // Publisher packages (one buyer only): they get their own share/search page (cover, title, price) below, but stay out of the
 // category lists, the feed and the related shelves of the normal books
 const allBooks = await readBooks();
+// the store's book list (the same columns and order the store reads), served by this site so the very first visit
+// shows the shelves at once; the store then refreshes it from the database behind the scenes
+{
+  const CARD_COLS = /const CARD_COLS = '([^']+)'/.exec(readFileSync('assets/js/api.js', 'utf8'))[1];
+  const list = process.env.SEO_TEST_BOOKS ? allBooks : await readBooks(CARD_COLS);
+  mkdirSync('feed', { recursive: true });
+  writeFileSync('feed/catalog.json', JSON.stringify({ at: Date.now(), list }));
+}
 const books = allBooks.filter(b => b.product_type !== 'publisher');
 const pubs = allBooks.filter(b => b.product_type === 'publisher');
 
