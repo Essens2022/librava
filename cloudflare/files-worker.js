@@ -50,7 +50,8 @@ export default {
         obj.writeHttpMetadata(h);
         h.set('ETag', obj.httpEtag);
         h.set('Accept-Ranges', 'bytes');
-        h.set('Cache-Control', PUBLIC.includes(bucket) ? 'public, max-age=86400' : 'private, no-store');
+        // a versioned public file (?v=…) never changes under that address: browsers keep it a year; others a week
+        h.set('Cache-Control', !PUBLIC.includes(bucket) ? 'private, no-store' : url.searchParams.get('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=604800');
         if (url.searchParams.get('download')) h.set('Content-Disposition', `attachment; filename="${url.searchParams.get('download').replace(/[^\w.\- ]/g, '')}"`);
         let status = 200;
         if (range && obj.range) { status = 206; const r = obj.range; const end = r.offset + r.length - 1; h.set('Content-Range', `bytes ${r.offset}-${end}/${obj.size}`); h.set('Content-Length', String(r.length)); }

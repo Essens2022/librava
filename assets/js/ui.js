@@ -402,18 +402,29 @@ export async function loadLabels() {
 // Covers that already include the rounded-spine effect in the image itself
 const SPINE_BAKED = new Set(['928c1e7a-431a-424f-a03d-f4a96e527c53','a2ab3b56-888c-44da-87f9-a3598079ef13','c198d4e5-efae-48de-8c11-ef9c64013423','edb5d3a2-9aa0-4ceb-84cd-985f4ddf0b5b','1e36aa6b-3ea0-4134-b61f-914e1af906bb','f838a7f8-04c1-4cd4-bcf3-0f5fbe1721a1']);
 export const isBakedCover = id => SPINE_BAKED.has(id);
+// cover picture: lists use the small copy the site keeps next to each book page (/book/<id>/thumb.webp, ~20 KB, served
+// from the site's own fast host); a product page shows the 600 px copy at once and swaps in the full picture once it has
+// arrived (data-hi), so the cover is there instantly and still sharp. If a copy is missing (a brand-new product) the
+// full picture is used instead (data-full, see the error handler below).
+function coverImg(b, size, alt) {
+  if (!b.cover_url) return '';
+  const base = '/book/' + esc(b.id) + '/';
+  if (size === 'page') return `<img src="${base}cover.jpg" data-full="${esc(b.cover_url)}" data-hi="${esc(b.cover_url)}" alt="${alt}" loading="eager" fetchpriority="high" decoding="async">`;
+  if (size === 'thumb') return `<img src="${base}thumb.webp" data-full="${esc(b.cover_url)}" alt="${alt}" loading="lazy" decoding="async">`;
+  return `<img src="${esc(b.cover_url)}" alt="${alt}" loading="lazy" decoding="async">`;
+}
 // digital products (planners, calendars, spreadsheets...) never look like books: wide product picture, no spine, no flag ribbon, a clear type tag
-export function pcoverHTML(b, { badge = true } = {}) {
+export function pcoverHTML(b, { badge = true, size = 'thumb' } = {}) {
   const ty = ptypeOf(b), disc = b.list_price_cents && b.list_price_cents > b.price_cents ? Math.round((1 - b.price_cents / b.list_price_cents) * 100) : 0;
   const bd = !badge ? '' : !b.price_cents ? `<span class="pbadge free">${esc(t('book.free'))}</span>` : disc ? `<span class="pbadge">-${disc}%</span>` : '';
-  const img = b.cover_url ? `<img src="${esc(b.cover_url)}" alt="${esc(b.title)}" loading="lazy" decoding="async">` : `<span class="ph">${esc(b.title)}</span>`;
+  const img = b.cover_url ? coverImg(b, size, esc(b.title)) : `<span class="ph">${esc(b.title)}</span>`;
   return `<div class="pcover pc-${ty}" data-id="${esc(b.id)}"><span class="ptag ptag-${ty}">${icon('pt_' + ty, 'ico')}${esc(t('ptype1.' + ty))}</span>${bd}${img}<span class="pfmt">${esc(t('book.formatShort.' + b.format))}</span></div>`;
 }
-export function coverHTML(b, { badge = true, thumb = false } = {}) {
-  if (isDigital(b) && !isPub(b)) return pcoverHTML(b, { badge });
+export function coverHTML(b, { badge = true, thumb = false, size = thumb ? 'thumb' : 'full' } = {}) {
+  if (isDigital(b) && !isPub(b)) return pcoverHTML(b, { badge, size: size === 'full' ? 'thumb' : size });
   const disc = b.list_price_cents && b.list_price_cents > b.price_cents ? Math.round((1 - b.price_cents / b.list_price_cents) * 100) : 0;
   const bd = !badge ? '' : !b.price_cents ? `<span class="badge free">${esc(t('book.free'))}</span>` : disc ? `<span class="badge">-${disc}%</span>` : '';
-  const img = b.cover_url ? `<img src="${thumb ? '/book/' + esc(b.id) + '/thumb.webp' : esc(b.cover_url)}"${thumb ? ` data-full="${esc(b.cover_url)}"` : ''} alt="${esc(b.title)}" loading="lazy" decoding="async">` : `<span class="ph">${esc(b.title)}</span>`;
+  const img = b.cover_url ? coverImg(b, size, esc(b.title)) : `<span class="ph">${esc(b.title)}</span>`;
   const ptb = isDigital(b) && !isPub(b) ? `<span class="ptb ptb-${ptypeOf(b)}">${esc(t('ptype1.' + ptypeOf(b)))}</span>` : '';
   const baked = SPINE_BAKED.has(b.id) ? ' baked' : '';
   const fl = flagsHTML(b.id, b.language);
@@ -1428,4 +1439,7 @@ document.addEventListener('error', async e => {
     if (b?.cover_url && b.cover_url !== i.src) i.src = b.cover_url;
   } catch { }
 }, true);
-document.addEventListener('error', e => { const i = e.target; if (i.tagName === 'IMG' && i.dataset?.full && i.src !== i.dataset.full) { i.removeAttribute('srcset'); i.src = i.dataset.full; } }, true);
+document.addEventListener('error', e => { const i = e.target; if (i.tagName === 'IMG' && i.dataset?.full && i.src !== i.dataset.full) { i.removeAttribute('srcset'); delete i.dataset.hi; i.src = i.dataset.full; } }, true);
+// product page cover: once the 600 px copy shows, fetch the full picture quietly and swap it in when ready (no blank moment)
+document.addEventListener('load', e => { const i = e.target; if (i.tagName !== 'IMG' || !i.dataset?.hi || i.src === i.dataset.hi) return;
+  const hi = i.dataset.hi; delete i.dataset.hi; const n = new Image(); n.src = hi; (n.decode ? n.decode() : Promise.resolve()).then(() => { if (i.isConnected) i.src = hi; }).catch(() => { }); }, true);

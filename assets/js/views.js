@@ -131,7 +131,7 @@ export async function viewHome(el) {
     <div class="pub-banner-slot" data-pub-banner></div>
     <div class="promo-slot" data-slot="home-1"></div>
     ${cont ? `<section class="panel continue">
-      <a href="#/read/${encodeURIComponent(cont.book.id)}">${coverHTML(cont.book, { badge: false })}</a>
+      <a href="#/read/${encodeURIComponent(cont.book.id)}">${coverHTML(cont.book, { badge: false, thumb: true })}</a>
       <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
         <h2 class="section-title" style="font-size:18px">${esc(t('home.continue'))}</h2>
         <div class="card-title" style="margin:0">${esc(cont.book.title)}</div>
@@ -375,7 +375,7 @@ export async function viewBook(el, id) {
     <nav class="crumbs"><a href="#/">${esc(CONFIG.siteName)}</a> › ${isPub(b) ? `<a href="#/publisher">${esc(t('pub.nav'))}</a>` : isDigital(b) ? `<a href="#/search?type=${ptypeOf(b)}">${esc(t('ptype1.' + ptypeOf(b)))}</a>` : `<a href="#/search?cat=${b.category}">${esc(t('cat.' + b.category))}</a>`}</nav>
     <div class="book-layout">
       <div class="book-cover-col">
-        ${coverHTML(b)}
+        ${coverHTML(b, { size: 'page' })}
         ${canPreview ? `<button class="look-inside" data-preview>${icon('eye')} ${esc(t('book.lookInside'))}</button>` : ''}
       </div>
       <div class="book-main book-head">
@@ -904,7 +904,7 @@ async function renderBoughtTogether(box, b, owned, offers) {
     const chosen = list.filter(x => sel.has(x.id));
     const r = applyOffers(chosen, offers);
     box.innerHTML = `<section class="fbt"><h2 class="section-title" style="font-size:18px">${esc(t('fbt.title'))}</h2>
-      <div class="fbt-row">${list.map((x, i) => `${i ? '<span class="fbt-plus">+</span>' : ''}<a href="#/book/${encodeURIComponent(x.id)}" class="fbt-cover ${sel.has(x.id) ? '' : 'off'}">${coverHTML(x, { badge: false })}</a>`).join('')}
+      <div class="fbt-row">${list.map((x, i) => `${i ? '<span class="fbt-plus">+</span>' : ''}<a href="#/book/${encodeURIComponent(x.id)}" class="fbt-cover ${sel.has(x.id) ? '' : 'off'}">${coverHTML(x, { badge: false, thumb: true })}</a>`).join('')}
         <div class="fbt-buy"><div>${esc(t('fbt.total'))} <b class="fbt-total">${money(r.total)}</b>${r.discount ? ` <s class="muted">${money(r.subtotal)}</s>` : ''}</div>
           ${r.discount ? `<div class="save">${esc(t('fbt.save', { amount: money(r.discount) }))}</div>` : ''}
           <button class="btn btn-cart" data-fbt-add ${chosen.length ? '' : 'disabled'}>${esc(chosen.length === list.length ? t('fbt.addAll', { n: chosen.length }) : t('fbt.addSome', { n: chosen.length }))}</button></div></div>
@@ -1018,7 +1018,7 @@ export async function viewCart(el) {
     <section class="panel"><h1 style="font-size:26px;font-weight:600">${esc(t('cart.title'))}</h1>
       ${r.nudges.length ? `<div class="nudges nudges-main">${r.nudges.map(nudge).join('')}</div>` : ''}
       ${[...books].sort((a, b) => { const rank = x => r.final[x.id] === 0 ? 0 : r.final[x.id] < x.price_cents ? 1 : 2; return rank(a) - rank(b) || (rank(a) === 1 ? (r.final[a.id] - a.price_cents) - (r.final[b.id] - b.price_cents) : 0); }).map(b => `<div class="cart-item">
-        <a href="#/book/${encodeURIComponent(b.id)}">${coverHTML(b, { badge: false })}</a>
+        <a href="#/book/${encodeURIComponent(b.id)}">${coverHTML(b, { badge: false, thumb: true })}</a>
         <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
           <h3><a href="#/book/${encodeURIComponent(b.id)}" style="color:var(--fg)">${esc(b.title)}</a></h3>
           <div class="card-author">${esc(t('book.by', { author: b.author }))}</div>
@@ -1105,7 +1105,7 @@ async function accHome(el, u) {
     </div>
     <section class="panel acc-recent">
       <div class="acc-sec-head"><h2>${esc(t('acc.recentOrders'))}</h2>${orders.length ? `<a href="#/account/orders">${esc(t('acc.seeAllOrders'))}</a>` : ''}</div>
-      ${orders.length ? `<div class="acc-recent-row">${orders.slice(0, 6).map(o => o.book ? `<a class="acc-mini" href="#/read/${encodeURIComponent(o.book_id)}" title="${esc(o.book.title)}">${coverHTML(o.book, { badge: false })}<span>${esc(o.book.title)}</span></a>` : '').join('')}</div>`
+      ${orders.length ? `<div class="acc-recent-row">${orders.slice(0, 6).map(o => o.book ? `<a class="acc-mini" href="#/read/${encodeURIComponent(o.book_id)}" title="${esc(o.book.title)}">${coverHTML(o.book, { badge: false, thumb: true })}<span>${esc(o.book.title)}</span></a>` : '').join('')}</div>`
         : `<p class="muted" style="margin:0">${esc(t('acc.ordersEmpty'))} <a href="#/">${esc(t('acc.startShopping'))}</a></p>`}
     </section>
     <div class="acc-signout"><button class="btn btn-ghost" data-signout>${icon('logout')} ${esc(t('acc.signOut'))}</button></div>
@@ -1129,7 +1129,7 @@ async function accOrders(el) {
         <div><span>${esc(t('ord.total'))}</span><b>${g.total ? esc(money(g.total, g.currency)) : esc(g.gift ? t('ord.gift') : t('book.free'))}</b></div>
         <div class="ord-num"><span>${esc(t('ord.number'))}</span><b>${esc(g.ref || '—')}</b></div></header>
       ${g.items.map(p => `<div class="order-line">
-        <a href="#/book/${encodeURIComponent(p.book_id)}" class="ol-cover">${p.book ? coverHTML(p.book, { badge: false }) : ''}</a>
+        <a href="#/book/${encodeURIComponent(p.book_id)}" class="ol-cover">${p.book ? coverHTML(p.book, { badge: false, thumb: true }) : ''}</a>
         <div class="ol-info"><a href="#/book/${encodeURIComponent(p.book_id)}"><b>${esc(p.book?.title || '')}</b></a>
           <div class="muted">${esc(p.book?.author || '')}</div>
           <div class="ol-price">${p.price_cents ? esc(money(p.price_cents, cur(p))) : esc(p.gift ? t('ord.gift') : t('book.free'))}</div></div>
@@ -1361,7 +1361,7 @@ export async function viewLibrary(el, q) {
       const off = offline.has(b.id);
       const dg = isDigital(b);
       return `<div class="lib-item"><${dg ? 'div class="lib-link"' : `a href="#/read/${encodeURIComponent(b.id)}"`}>
-        ${coverHTML(b, { badge: false })}
+        ${coverHTML(b, { badge: false, thumb: true })}
         ${dg ? '' : `<div class="progress"><i style="width:${pct}%"></i></div>`}
         <div class="card-title">${esc(b.title)}</div>
         <div class="lib-status">${dg ? esc(t('ptype1.' + ptypeOf(b))) + ' · ' + esc(t('book.formatShort.' + b.format)) : esc(status) + ' · ' + esc(t('book.formatShort.' + b.format))}${off ? ` · <span class="off-tag">${icon('check')} ${esc(t('off.saved'))}</span>` : ''}</div></${dg ? 'div' : 'a'}>
@@ -1512,7 +1512,7 @@ async function waiverConfirm(sum) {
     // the products with a discount sit next to the pay button: no discount first, then a bigger and bigger discount, the free ones last (same discount = cart order)
     const cut = b => { const f = r?.final?.[b.id] ?? b.price_cents; return b.price_cents > 0 ? 1 - f / b.price_cents : 0; };
     const bk = (sum?.books || []).map((b, i) => [b, i]).sort((a, c) => cut(a[0]) - cut(c[0]) || a[1] - c[1]).map(x => x[0]);
-    const items = r ? bk.map(b => `<div class="pay-item">${coverHTML(b, { badge: false }).replace('loading="lazy"', 'loading="eager"')}<div class="pay-item-t"><b>${esc(b.title)}</b><small>${esc(kindLabel(b))}</small></div><div class="pay-item-p">${(() => { const f = r.final?.[b.id] ?? b.price_cents; return `<span>${f ? money(f) : esc(t('book.free'))}</span>${f < b.price_cents ? `<s class="pay-item-old">${money(b.price_cents)}</s>` : ''}`; })()}</div></div>`).join('') : '';
+    const items = r ? bk.map(b => `<div class="pay-item">${coverHTML(b, { badge: false, thumb: true }).replace('loading="lazy"', 'loading="eager"')}<div class="pay-item-t"><b>${esc(b.title)}</b><small>${esc(kindLabel(b))}</small></div><div class="pay-item-p">${(() => { const f = r.final?.[b.id] ?? b.price_cents; return `<span>${f ? money(f) : esc(t('book.free'))}</span>${f < b.price_cents ? `<s class="pay-item-old">${money(b.price_cents)}</s>` : ''}`; })()}</div></div>`).join('') : '';
     const summary = r ? `<section class="pay-sum" aria-label="${esc(t('pay.yourOrder'))}"><h3>${esc(t('pay.yourOrder'))}</h3>${items}
         <div class="pay-total"><span>${esc(t('pay.totalVat'))}</span><b>${money(r.total)}</b></div></section>` : '';
     const close = modal(`<div class="pay-modal">
